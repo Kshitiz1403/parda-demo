@@ -1,0 +1,45 @@
+# docker compose up --build, then open http://localhost:3000
+name: parda-demo
+
+x-shop: &shop
+  build: ./shop
+  image: parda-demo-shop
+  environment: &telemetry
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
+  depends_on: [collector]
+
+services:
+  customers:
+    <<: *shop
+    command: customers
+    depends_on: [payments-api, kyc-api, bank-gateway]
+  payments-api:
+    <<: *shop
+    command: payments-api
+  kyc-api:
+    <<: *shop
+    command: kyc-api
+    environment:
+      <<: *telemetry
+      LOG_REQUEST_BODIES: ${LOG_REQUEST_BODIES:-true}
+  bank-gateway:
+    <<: *shop
+    command: bank-gateway
+
+  collector:
+    build: ./collector
+    environment:
+      BACKEND: http://grafana:4318
+    depends_on:
+      grafana:
+        condition: service_healthy
+
+  # Grafana with Loki, Tempo and Prometheus in one container.
+  grafana:
+    image: grafana/otel-lgtm:0.44.0
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /otel-lgtm/grafana/conf/provisioning/dashboards/parda/parda.json
+    volumes:
+      - ./grafana/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards/parda:ro
+      - ./grafana/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/parda.yaml:ro

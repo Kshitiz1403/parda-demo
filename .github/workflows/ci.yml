@@ -1,0 +1,25 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27"
+          cache-dependency-path: shop/go.sum
+      - run: test -z "$(gofmt -l .)" && go vet ./...
+        working-directory: shop
+      - run: docker compose up --build --detach
+      - run: go test ./... -run Demo -v
+        working-directory: shop
+        env:
+          GRAFANA_URL: http://localhost:3000
+      - if: failure()
+        run: docker compose ps && docker compose logs --tail 40
