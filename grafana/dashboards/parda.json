@@ -247,7 +247,7 @@
           "refId": "A"
         }
       ],
-      "title": "Leaks per minute, by service",
+      "title": "Leaks stopped per minute, by service",
       "type": "timeseries"
     },
     {
@@ -261,7 +261,52 @@
             "fixedColor": "#338ced",
             "mode": "fixed"
           },
+          "custom": {
+            "axisGridShow": false,
+            "axisPlacement": "auto",
+            "fillOpacity": 90,
+            "lineWidth": 0
+          },
           "decimals": 0,
+          "mappings": [
+            {
+              "options": {
+                "aadhaar": {
+                  "index": 1,
+                  "text": "Aadhaar"
+                },
+                "api_key": {
+                  "index": 6,
+                  "text": "API key"
+                },
+                "auth_header": {
+                  "index": 4,
+                  "text": "Token"
+                },
+                "body": {
+                  "index": 0,
+                  "text": "log message"
+                },
+                "card": {
+                  "index": 3,
+                  "text": "Card"
+                },
+                "field": {
+                  "index": 7,
+                  "text": "OTP"
+                },
+                "jwt": {
+                  "index": 5,
+                  "text": "JWT"
+                },
+                "pan": {
+                  "index": 2,
+                  "text": "PAN"
+                }
+              },
+              "type": "value"
+            }
+          ],
           "min": 0
         },
         "overrides": []
@@ -274,18 +319,20 @@
       },
       "id": 5,
       "options": {
-        "displayMode": "basic",
-        "namePlacement": "left",
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
+        "barWidth": 0.6,
+        "groupWidth": 0.7,
+        "legend": {
+          "showLegend": false
         },
-        "showUnfilled": false,
-        "sizing": "auto",
-        "valueMode": "text"
+        "orientation": "horizontal",
+        "showValue": "always",
+        "text": {
+          "valueSize": 13
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "xField": "kind"
       },
       "targets": [
         {
@@ -294,15 +341,28 @@
             "uid": "prometheus"
           },
           "expr": "sort_desc(sum by (kind) (increase(otelcol_processor_parda_findings_total[5m])) \u003e 0)",
-          "format": "time_series",
+          "format": "table",
           "instant": true,
-          "legendFormat": "{{kind}}",
+          "legendFormat": "",
           "range": false,
           "refId": "A"
         }
       ],
       "title": "What leaks (last 5 minutes)",
-      "type": "bargauge"
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value": "Leaks"
+            }
+          }
+        }
+      ],
+      "type": "barchart"
     },
     {
       "datasource": {
@@ -311,7 +371,46 @@
       },
       "fieldConfig": {
         "defaults": {
-          "decimals": 0
+          "decimals": 0,
+          "mappings": [
+            {
+              "options": {
+                "aadhaar": {
+                  "index": 1,
+                  "text": "Aadhaar"
+                },
+                "api_key": {
+                  "index": 6,
+                  "text": "API key"
+                },
+                "auth_header": {
+                  "index": 4,
+                  "text": "Token"
+                },
+                "body": {
+                  "index": 0,
+                  "text": "log message"
+                },
+                "card": {
+                  "index": 3,
+                  "text": "Card"
+                },
+                "field": {
+                  "index": 7,
+                  "text": "OTP"
+                },
+                "jwt": {
+                  "index": 5,
+                  "text": "JWT"
+                },
+                "pan": {
+                  "index": 2,
+                  "text": "PAN"
+                }
+              },
+              "type": "value"
+            }
+          ]
         },
         "overrides": []
       },
@@ -373,7 +472,7 @@
         "uid": "loki"
       },
       "gridPos": {
-        "h": 14,
+        "h": 12,
         "w": 12,
         "x": 0,
         "y": 21
@@ -395,7 +494,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{service_namespace=\"without-parda\"} |~ \"aadhaar|declined|PAN |headers|kyc request|UPI txn\" | line_format \"{{.service_name}}: {{__line__}} {{.http_request_body}}\"",
+          "expr": "{service_namespace=\"without-parda\"} !~ \"listening|verified|timed out|accepted|card payment settled\" | line_format \"{{.service_name}}: {{__line__}} {{.http_request_body}}\" | keep service_name",
           "legendFormat": "",
           "maxLines": 60,
           "queryType": "range",
@@ -411,7 +510,7 @@
         "uid": "loki"
       },
       "gridPos": {
-        "h": 14,
+        "h": 12,
         "w": 12,
         "x": 12,
         "y": 21
@@ -433,7 +532,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{service_namespace=\"with-parda\"} |~ \"aadhaar|declined|PAN |headers|kyc request|UPI txn\" | line_format \"{{.service_name}}: {{__line__}} {{.http_request_body}}\"",
+          "expr": "{service_namespace=\"with-parda\"} !~ \"listening|verified|timed out|accepted|card payment settled\" | line_format \"{{.service_name}}: {{__line__}} {{.http_request_body}}\" | keep service_name",
           "legendFormat": "",
           "maxLines": 60,
           "queryType": "range",

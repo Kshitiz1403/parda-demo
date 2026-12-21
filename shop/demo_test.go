@@ -37,7 +37,7 @@ func TestDemo(t *testing.T) {
 		t.Skip("set GRAFANA_URL to test a running demo")
 	}
 
-	// Wait until every kind of leak has happened at least once.
+	// Wait until every kind of leak has happened a few times.
 	leaked := map[string][]string{}
 	waitFor(t, func() error {
 		raw := strings.Join(logs(t, base, "without-parda"), "\n")
@@ -46,8 +46,8 @@ func TestDemo(t *testing.T) {
 			for _, m := range re.FindAllStringSubmatch(raw, -1) {
 				leaked[name] = append(leaked[name], m[1])
 			}
-			if len(leaked[name]) == 0 {
-				return fmt.Errorf("no %s yet", name)
+			if len(leaked[name]) < 5 {
+				return fmt.Errorf("only %d of %s so far", len(leaked[name]), name)
 			}
 		}
 		return nil

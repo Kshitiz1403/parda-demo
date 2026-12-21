@@ -4,16 +4,17 @@ A small made-up payments company whose services leak personal data into their lo
 
 ![Dashboard with leaks by service and logs with and without Parda](docs/dashboard.png)
 
+At 02:28 `kyc-api` stopped logging request bodies, and its line fell. What it still leaks is at the top of the table: Aadhaar numbers in URLs.
+
 ## Run it
 
-You need Docker.
-
+You need Docker and about 5 GB of disk.
 ```
 git clone https://github.com/Kshitiz1403/parda-demo && cd parda-demo
 docker compose up --build
 ```
 
-Open <http://localhost:3000>. The first start takes a few minutes, because it builds a Collector. The dashboard fills up within a minute after that. All the data is fake.
+Open <http://localhost:3000>. The first start takes a few minutes, because it builds a Collector with Parda in it. The dashboard fills up within a minute after that. It runs in 1 GB of memory. All the data is fake.
 
 ## What you see
 

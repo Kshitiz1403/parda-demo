@@ -41,5 +41,5 @@ services:
     environment:
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /otel-lgtm/grafana/conf/provisioning/dashboards/parda/parda.json
     volumes:
-      - ./grafana/parda.json:/otel-lgtm/grafana/conf/provisioning/dashboards/parda/parda.json:ro
+      - ./grafana/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards/parda:ro
       - ./grafana/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/parda.yaml:ro
