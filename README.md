@@ -44,7 +44,7 @@ Its line doesn't reach zero. `kyc-api` also puts Aadhaar numbers in the URL it c
 
 ## How it works
 
-The services use ordinary OpenTelemetry and don't know about Parda. They send their logs and traces to one Collector, where Parda sits between the receiver and the exporter, and the Collector sends everything on to Grafana, with Loki, Tempo and Prometheus behind it. A second log pipeline without Parda feeds the left-hand panel. A real Collector wouldn't have it.
+The services use ordinary OpenTelemetry and don't know about Parda. They send their logs and traces to one Collector, where Parda sits between the receiver and the exporter. From there everything goes to Grafana, with Loki, Tempo and Prometheus behind it. A second log pipeline, without Parda, feeds the left-hand panel; a real Collector wouldn't have it.
 
 All of Parda's setup is in [collector/config.yaml](collector/config.yaml):
 
