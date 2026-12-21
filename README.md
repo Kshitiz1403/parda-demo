@@ -1,32 +1,20 @@
-# Parda demo
+<h1 align="center">
+  <img src="docs/hero.png" alt="Parda demo: an OpenTelemetry Collector redacting Indian PII from a payments company's logs and traces">
+</h1>
 
-A small made-up payments company whose services leak personal data into their logs and traces, and [Parda](https://github.com/Kshitiz1403/parda) stopping it in the OpenTelemetry Collector.
+A made-up payments company whose services leak Aadhaar numbers, PANs, card numbers, OTPs and tokens into their logs and traces, and [Parda](https://github.com/Kshitiz1403/parda) stopping it in the OpenTelemetry Collector. One `docker compose up` starts it with a Grafana dashboard.
 
-From a run of this demo. Red is what a log store would keep without Parda, green is what it keeps with it:
+<p><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/before-after-dark.png">
+  <img src="docs/before-after-light.png" alt="Four log lines from this demo, before and after Parda. In a JSON request body, the Aadhaar number becomes XXXX XXXX 5736, the OTP becomes [REDACTED:field] and the PAN becomes XXXXXX028A. A card number keeps only its last four digits, and a bearer token becomes [REDACTED:auth_header]. The line UPI txn 611074977669 settled is unchanged: a UPI reference, shaped like an Aadhaar number.">
+</picture></p>
 
-```diff
-- kyc-api: kyc request {"aadhaar_number":"9431 6126 5736","otp":"249337","pan":"TCWAB6028A"}
-+ kyc-api: kyc request {"aadhaar_number":"XXXX XXXX 5736","otp":"[REDACTED:field]","pan":"XXXXXX028A"}
-- payments-api: card 6521 6352 5646 7283 declined: insufficient funds
-+ payments-api: card XXXX XXXX XXXX 7283 declined: insufficient funds
-- payments-api: ... headers: map[... Authorization:[Bearer qea7AcbVrY6eZ8IgNFbb9Q3TLrstI8uz] ...]
-+ payments-api: ... headers: map[... Authorization:[[REDACTED:auth_header]] ...]
-  payments-api: UPI txn 611074977669 settled
-```
-
-The UPI reference in the last line is left alone. It has the shape of an Aadhaar number, but support needs it to trace a payment.
-
-Parda also counts what it removes, by service and attribute, so you know what to fix. Here `kyc-api` stopped logging request bodies at 02:28:
-
-![Leaks stopped per minute for three services. kyc-api's line falls from about 350 to about 100 at 02:28.](docs/chart.png)
-
-![A table of leaks by service, attribute and kind. The top rows are Aadhaar numbers in URLs and OTPs in request bodies.](docs/table.png)
-
-[The whole dashboard](docs/dashboard.png)
+In one run of the end-to-end test, none of 733 leaked values got past Parda, all 154 UPI references stayed readable, and all 20 traces with an Aadhaar number in the URL were masked.
 
 ## Run it
 
 You need Docker and about 5 GB of disk.
+
 ```
 git clone https://github.com/Kshitiz1403/parda-demo && cd parda-demo
 docker compose up --build
@@ -40,6 +28,8 @@ Open <http://localhost:3000>. The first start takes a few minutes, because it bu
 - **The two log panels** show the same log lines. On the left is what a log store would keep without Parda, on the right what it keeps with it.
 - **UPI references stay readable.** They have 12 digits, like an Aadhaar number, and 1 in 10 passes the Aadhaar checksum. Parda leaves them alone because the logs call them `UPI txn` and `rrn`.
 
+[See the whole dashboard](docs/dashboard.png)
+
 ## Fix a leak
 
 `kyc-api` logs every request body, a debug line that nobody removed. Turn it off and watch the service's line drop:
@@ -48,7 +38,11 @@ Open <http://localhost:3000>. The first start takes a few minutes, because it bu
 LOG_REQUEST_BODIES=false docker compose up -d kyc-api
 ```
 
+![Leaks stopped per minute for three services. kyc-api's line falls from about 350 to about 100 at 02:28, when it stops logging request bodies.](docs/chart.png)
+
 Its line doesn't reach zero. `kyc-api` also puts Aadhaar numbers in the URL it calls, which tracing records as `url.full`. The table shows that leak next.
+
+![Grafana table of where to fix each leak: Aadhaar numbers in bank-gateway's url.query and kyc-api's url.full, and the OTP, Aadhaar number and PAN in kyc-api's http.request.body, each with what Parda did and how often.](docs/table.png)
 
 ## How it works
 
@@ -64,7 +58,9 @@ flowchart LR
   exp --> grafana["Grafana, Loki, Tempo, Prometheus"]
 ```
 
-The services use ordinary OpenTelemetry and don't know about Parda. All of its setup is in [collector/config.yaml](collector/config.yaml):
+The services use ordinary OpenTelemetry and don't know about Parda. They send their logs and traces to one Collector, where Parda sits between the receiver and the exporter. From there everything goes to Grafana, with Loki, Tempo and Prometheus behind it. A second log pipeline, without Parda, feeds the left-hand panel; a real Collector wouldn't have it.
+
+All of Parda's setup is in [collector/config.yaml](collector/config.yaml):
 
 ```yaml
 processors:
@@ -76,7 +72,7 @@ processors:
 The leaks are the kind real services have, marked `LEAK` in [shop/services.go](shop/services.go):
 
 | Service | Leak |
-| --- | --- |
+| :-- | :-- |
 | `kyc-api` | logs request bodies with the Aadhaar number, PAN and OTP |
 | `kyc-api` | sends the Aadhaar number in a URL, which ends up in the trace |
 | `kyc-api` | names the PAN in a warning |
