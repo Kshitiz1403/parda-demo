@@ -1,20 +1,16 @@
-# Parda demo
+<p align="center">
+  <img src="docs/hero.png" alt="Parda demo: a made-up payments company that leaks into its telemetry. Parda stops it in the OpenTelemetry Collector and shows where to fix it. Run it with docker compose up --build.">
+</p>
 
-A small made-up payments company whose services leak personal data into their logs and traces, and [Parda](https://github.com/Kshitiz1403/parda) stopping it in the OpenTelemetry Collector.
+<p align="center">
+  <a href="#run-it">Run it</a> ·
+  <a href="#what-you-see">What you see</a> ·
+  <a href="#fix-a-leak">Fix a leak</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="https://github.com/Kshitiz1403/parda">Parda</a>
+</p>
 
-From a run of this demo. Red is what a log store would keep without Parda, green is what it keeps with it:
-
-```diff
-- kyc-api: kyc request {"aadhaar_number":"9431 6126 5736","otp":"249337","pan":"TCWAB6028A"}
-+ kyc-api: kyc request {"aadhaar_number":"XXXX XXXX 5736","otp":"[REDACTED:field]","pan":"XXXXXX028A"}
-- payments-api: card 6521 6352 5646 7283 declined: insufficient funds
-+ payments-api: card XXXX XXXX XXXX 7283 declined: insufficient funds
-- payments-api: ... headers: map[... Authorization:[Bearer qea7AcbVrY6eZ8IgNFbb9Q3TLrstI8uz] ...]
-+ payments-api: ... headers: map[... Authorization:[[REDACTED:auth_header]] ...]
-  payments-api: UPI txn 611074977669 settled
-```
-
-The UPI reference in the last line is left alone. It has the shape of an Aadhaar number, but support needs it to trace a payment.
+![Demo log lines before and after Parda: the Aadhaar number, OTP, PAN, card number and bearer token are redacted, and a UPI reference is left readable. In one test run, 733 of 733 leaked values were stopped, 154 of 154 UPI references stayed readable, and 20 of 20 traces had the Aadhaar number in their URL masked.](docs/before-after.png)
 
 Parda also counts what it removes, by service and attribute, so you know what to fix. Here `kyc-api` stopped logging request bodies at 02:28:
 
