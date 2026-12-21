@@ -1,0 +1,18 @@
+dist:
+  name: demo-collector
+  description: OpenTelemetry Collector with the parda processor
+  output_path: ./build
+
+receivers:
+  - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v1.73.0
+
+processors:
+  - gomod: github.com/Kshitiz1403/parda/pardaprocessor v0.0.0-20261221202844-5b37f1a2e5ec
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourceprocessor v0.167.0
+
+exporters:
+  - gomod: go.opentelemetry.io/collector/exporter/otlphttpexporter v0.167.0
+
+providers:
+  - gomod: go.opentelemetry.io/collector/confmap/provider/envprovider v1.73.0
+  - gomod: go.opentelemetry.io/collector/confmap/provider/fileprovider v1.73.0

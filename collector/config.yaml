@@ -1,0 +1,46 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  parda:
+    keys:
+      otp: redact
+  # Tells the two copies of each log apart in Grafana.
+  resource/without:
+    attributes:
+      - {key: service.namespace, value: without-parda, action: upsert}
+  resource/with:
+    attributes:
+      - {key: service.namespace, value: with-parda, action: upsert}
+
+exporters:
+  otlp_http:
+    endpoint: ${env:BACKEND}
+
+service:
+  pipelines:
+    # Only here to show the difference. A real Collector wouldn't have it.
+    logs/without:
+      receivers: [otlp]
+      processors: [resource/without]
+      exporters: [otlp_http]
+    logs/with:
+      receivers: [otlp]
+      processors: [parda, resource/with]
+      exporters: [otlp_http]
+    traces:
+      receivers: [otlp]
+      processors: [parda, resource/with]
+      exporters: [otlp_http]
+  telemetry:
+    metrics: # includes Parda's count of what it found
+      readers:
+        - periodic:
+            interval: 5000
+            exporter:
+              otlp:
+                protocol: http/protobuf
+                endpoint: ${env:BACKEND}
